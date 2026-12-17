@@ -84,6 +84,8 @@
         </div>
       </div>
 
+      <div class="route-tabs hidden" id="route-tabs" role="tablist" aria-label="路线方案切换"></div>
+
       <div class="result-grid solo" id="result-grid">
         <div class="map-card">
           <div class="map-head">
@@ -191,7 +193,10 @@
             <strong>按下开始说话</strong>
             <small id="mic-hint">点击后授权麦克风，再次点击结束</small>
           </button>
-          <p class="ask-origin" id="ask-origin">问路起点：大门（点击地图图钉可设为问路起点）</p>
+          <div class="ask-origin-row">
+            <p class="ask-origin" id="ask-origin">问路起点：大门（未获取定位时默认；点击地图图钉可自选起点）</p>
+            <button class="ghost ask-locate-btn" id="ask-locate-btn" type="button">📍 定位我附近</button>
+          </div>
           <div class="inline-form">
             <input id="voice-text" type="text" placeholder="也可以直接输入：图书馆怎么走">
             <button class="primary" id="ask-btn" type="button">提问</button>

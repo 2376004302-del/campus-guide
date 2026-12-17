@@ -232,10 +232,16 @@ class Planner(object):
 
     def _candidates(self, request, excluded, visited):
         query = request.get("query") or ""
+        start_id = request.get("start_id") or "P01"
+        start_poi = self.repo.get(start_id)
+        # 起点校门名称本身不算“想参观校门”，避免从西南门出发时把大门当作途经点
+        rest_query = query
+        if start_poi and start_poi["name"]:
+            rest_query = rest_query.replace(start_poi["name"], "")
         interests = self._interest_tags(request)
         allow_dorm = "宿舍" in interests or "宿舍" in query or "宿舍" in (request.get("theme") or "")
         allow_parking = "停车" in query or "停车" in interests
-        allow_entry = any(word in query for word in ("校门", "大门", "西南门", "入口"))
+        allow_entry = any(word in rest_query for word in ("校门", "大门", "西南门", "入口"))
         result = []
         for poi in self.repo.all():
             if poi["id"] in excluded or poi["id"] in visited:
@@ -244,7 +250,7 @@ class Planner(object):
                 continue
             if poi["category"] == "停车" and not allow_parking:
                 continue
-            if poi["category"] == "入口" and not allow_entry and poi["id"] != "P01":
+            if poi["category"] == "入口" and not allow_entry and poi["id"] != start_id:
                 continue
             result.append(poi)
         return result

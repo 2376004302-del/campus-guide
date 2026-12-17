@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Flask Web 服务：路线规划、拍照讲解、语音问路、行程修改与导出。"""
 import base64
+import copy
 import logging
 import os
 import time
@@ -9,6 +10,7 @@ from urllib.parse import quote
 from flask import Flask, Response, jsonify, render_template, request
 
 import exporter
+import geo
 import rules
 from amap import AmapClient
 from config import Config
@@ -95,7 +97,7 @@ def create_app(config=None, db_path=None):
         start_poi = data.get("start_poi")
         if start_poi and repo.get(str(start_poi)):
             base["start_id"] = str(start_poi)
-        else:
+        elif not base.get("start_id"):
             base["start_id"] = "P01"
         if forced_style in rules.STYLES:
             base["style"] = forced_style
@@ -229,6 +231,44 @@ def create_app(config=None, db_path=None):
         store.save_itinerary(itinerary["id"], itinerary)
         return itinerary
 
+    def _make_alternative(req, primary, research_args=None):
+        """用另一个主要校门作为起点再规划一条备选路线（默认 大门 ↔ 西南门）。"""
+        if not primary or not primary.get("stops"):
+            return None
+        primary_start = req.get("start_id") or "P01"
+        alt_start = "P19" if primary_start != "P19" else "P01"
+        alt_poi = repo.get(alt_start)
+        if alt_poi is None:
+            return None
+        alt_req = copy.deepcopy(req)
+        alt_req["start_id"] = alt_start
+        started = time.time()
+        try:
+            alt = planner.plan(alt_req)
+        except Exception as exc:
+            LOG.warning("备选路线规划失败: %s", exc)
+            return None
+        if not alt or not alt.get("stops"):
+            return None
+        _apply_explanations(alt, allow_llm=False)
+        if research_args is not None:
+            grade, theme = research_args
+            alt["audience"] = "研学学生"
+            alt["theme"] = theme
+            alt["title"] = "%s出发 · %s · 研学实践路线" % (alt_poi["name"], theme)
+            _research_decorate(alt, grade, theme)
+        else:
+            alt["title"] = "%s出发 · %s" % (alt_poi["name"], alt["title"])
+        alt["variant"] = "alternative"
+        alt["explanation_mode"] = "fast"
+        alt["can_enrich"] = bool(llm.configured)
+        alt["elapsed_ms"] = int((time.time() - started) * 1000)
+        alt.setdefault("notes", []).insert(
+            0, "备选路线：从%s出发，可与主路线对比后选择。" % alt_poi["name"]
+        )
+        _save(alt)
+        return alt
+
     # ---------- 页面 ----------
 
     @app.route("/")
@@ -296,6 +336,7 @@ def create_app(config=None, db_path=None):
         itinerary["can_enrich"] = bool(llm.configured)
         itinerary["elapsed_ms"] = int((time.time() - started) * 1000)
         _save(itinerary)
+        alternative = _make_alternative(req, itinerary)
         parsed = {
             "duration_min": req["duration_min"],
             "style": req["style"],
@@ -307,6 +348,8 @@ def create_app(config=None, db_path=None):
         return jsonify(
             ok=True,
             itinerary=itinerary,
+            alternative=alternative,
+            alternative_share_url=_share_url(alternative["id"]) if alternative else None,
             parsed=parsed,
             share_url=_share_url(itinerary["id"]),
         )
@@ -339,9 +382,12 @@ def create_app(config=None, db_path=None):
         itinerary["can_enrich"] = bool(llm.configured)
         itinerary["elapsed_ms"] = int((time.time() - started) * 1000)
         _save(itinerary)
+        alternative = _make_alternative(req, itinerary, research_args=(grade, theme))
         return jsonify(
             ok=True,
             itinerary=itinerary,
+            alternative=alternative,
+            alternative_share_url=_share_url(alternative["id"]) if alternative else None,
             research=itinerary["research"],
             share_url=_share_url(itinerary["id"]),
         )
@@ -602,6 +648,42 @@ def create_app(config=None, db_path=None):
             audio=base64.b64encode(audio).decode("ascii") if audio else None,
             audio_mime="audio/mpeg",
             speech_fallback=audio is None,
+        )
+
+    @app.route("/api/locate", methods=["POST"])
+    def api_locate():
+        """把手机/浏览器定位坐标匹配为最近的校园点位，作为问路起点。"""
+        data = _payload()
+        try:
+            lat = float(data.get("lat"))
+            lng = float(data.get("lng"))
+        except (TypeError, ValueError):
+            return _error("缺少有效的定位坐标")
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+            return _error("定位坐标超出范围")
+        accuracy = None
+        try:
+            if data.get("accuracy") is not None:
+                accuracy = round(float(data.get("accuracy")), 1)
+        except (TypeError, ValueError):
+            accuracy = None
+        try:
+            result = geo.locate(lng, lat, repo, accuracy_m=accuracy)
+        except Exception as exc:
+            LOG.warning("定位匹配失败: %s", exc)
+            return _error("定位匹配失败，请点击地图图钉手动选择起点", 500)
+        poi = result["poi"]
+        return jsonify(
+            ok=True,
+            poi=dict(
+                (k, poi[k])
+                for k in ("id", "name", "category", "district", "description", "open_time", "x", "y")
+            ),
+            distance_m=result["distance_m"],
+            accuracy_m=result["accuracy_m"],
+            inside=result["inside"],
+            schematic=result["schematic"],
+            message=result["message"],
         )
 
     # ---------- F5 行程修改 ----------

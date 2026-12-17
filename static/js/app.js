@@ -8,6 +8,9 @@
     itinerary: null,
     selectedPoi: null,
     currentPoi: null,
+    originSource: "default",
+    geoInfo: null,
+    geoError: "",
     mapFilter: "route",
     cam: { zoom: 1, cx: 50, cy: 37.5 },
     mapView: null,
@@ -19,6 +22,7 @@
     askRoutes: null,
     askOptions: null,
     askSelected: 0,
+    routeOptions: null,
     lastQuery: "",
     enrichIds: {},
     lastRecognizeText: "",
@@ -198,6 +202,11 @@
       if (event.key === "Enter") { submitEdit(); }
     });
     $("qr-btn").addEventListener("click", showQr);
+    $("route-tabs").addEventListener("click", function (event) {
+      var tab = event.target.closest("[data-route]");
+      if (!tab) { return; }
+      selectRouteOption(Number(tab.dataset.route));
+    });
 
     var mapCanvas = $("map");
     mapCanvas.addEventListener("pointerdown", onPointerDown);
@@ -253,6 +262,7 @@
     $("recognize-result").addEventListener("click", onRecognizeResultClick);
 
     $("mic-btn").addEventListener("click", toggleMic);
+    $("ask-locate-btn").addEventListener("click", locateForAsk);
     $("ask-btn").addEventListener("click", function () { askQuestion($("voice-text").value.trim()); });
     $("voice-text").addEventListener("keydown", function (event) {
       if (event.key === "Enter") { askQuestion($("voice-text").value.trim()); }
@@ -327,7 +337,7 @@
         })
       });
       state.lastQuery = query;
-      setItinerary(data.itinerary, data.share_url);
+      setItinerary(data.itinerary, data.share_url, data.alternative, data.alternative_share_url);
       $("result").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       toast(error.message);
@@ -337,7 +347,59 @@
     }
   }
 
-  function setItinerary(itinerary, shareUrl) {
+  function setItinerary(itinerary, shareUrl, alternative, alternativeShareUrl) {
+    if (alternative && alternative.id && alternative.id !== itinerary.id) {
+      state.routeOptions = [
+        {
+          itinerary: itinerary,
+          shareUrl: shareUrl || (location.origin + "/share/" + itinerary.id)
+        },
+        {
+          itinerary: alternative,
+          shareUrl: alternativeShareUrl || (location.origin + "/share/" + alternative.id)
+        }
+      ];
+    } else {
+      state.routeOptions = null;
+    }
+    applyItinerary(itinerary, shareUrl);
+    renderRouteTabs();
+  }
+
+  function routeStartName(itinerary) {
+    var stops = itinerary.stops || [];
+    return stops.length ? stops[0].name : "";
+  }
+
+  function renderRouteTabs() {
+    var box = $("route-tabs");
+    if (!box) { return; }
+    var options = state.routeOptions;
+    if (!options || options.length < 2) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = options.map(function (opt, index) {
+      var it = opt.itinerary;
+      var active = state.itinerary && state.itinerary.id === it.id;
+      return '<button type="button" class="route-tab' + (active ? " active" : "") +
+        '" data-route="' + index + '" role="tab" aria-selected="' + (active ? "true" : "false") + '">' +
+        "<b>" + (index === 0 ? "推荐路线" : "备选路线") + " · " + escapeHtml(routeStartName(it)) + "出发</b>" +
+        "<span>" + escapeHtml(it.stop_count) + " 站 · " + escapeHtml(it.planned_minutes) + " 分钟 · 步行 " +
+        escapeHtml(it.total_walk_minutes) + " 分钟</span></button>";
+    }).join("");
+    box.classList.remove("hidden");
+  }
+
+  function selectRouteOption(index) {
+    var options = state.routeOptions;
+    if (!options || !options[index]) { return; }
+    applyItinerary(options[index].itinerary, options[index].shareUrl);
+    renderRouteTabs();
+  }
+
+  function applyItinerary(itinerary, shareUrl) {
     state.itinerary = itinerary;
     state.shareUrl = shareUrl || (location.origin + "/share/" + itinerary.id);
     state.selectedPoi = itinerary.stops.length ? itinerary.stops[0].poi_id : null;
@@ -533,7 +595,7 @@
       });
       $("query").value = grade + " " + theme + " 研学";
       state.lastQuery = $("query").value;
-      setItinerary(data.itinerary, data.share_url);
+      setItinerary(data.itinerary, data.share_url, data.alternative, data.alternative_share_url);
       $("result").scrollIntoView({ behavior: "smooth", block: "start" });
       toast("研学方案已生成，可导出 PDF 备案");
     } catch (error) {
@@ -821,7 +883,101 @@
     if (!label) { return; }
     var origin = state.poiMap[currentOriginId()];
     var name = origin ? origin.name : "大门";
-    label.textContent = "问路起点：" + name + "（点击地图图钉可设为问路起点）";
+    var text;
+    if (state.geoError) {
+      text = "问路起点：" + name + (state.currentPoi ? "（已自选）" : "（默认）") +
+        " · 定位失败：" + state.geoError + "；可点地图图钉自选起点";
+    } else if (state.originSource === "geo" && state.geoInfo) {
+      text = "问路起点：" + name + "（来自定位，距你约 " + Math.round(state.geoInfo.distance_m) +
+        " 米；可点地图图钉改选）";
+    } else if (state.currentPoi) {
+      text = "问路起点：" + name + "（已自选；点击地图图钉可更换，或点“定位我附近”）";
+    } else {
+      text = "问路起点：大门（未获取定位时默认；点击地图图钉可自选起点）";
+    }
+    label.textContent = text;
+  }
+
+  function locateForAsk() {
+    var button = $("ask-locate-btn");
+    var fallbackName = (state.poiMap[currentOriginId()] || {}).name || "大门";
+    if (!navigator.geolocation) {
+      state.geoError = "当前浏览器不支持定位";
+      updateAskOrigin();
+      toast("当前浏览器不支持定位，问路起点保持为 " + fallbackName);
+      return;
+    }
+    if (window.isSecureContext === false) {
+      state.geoError = "定位需要 HTTPS 页面";
+      updateAskOrigin();
+      toast("定位需要 HTTPS 页面，请用 https 地址打开本页面");
+      return;
+    }
+    setBusy(button, true, "定位中");
+    state.geoError = "";
+    updateAskOrigin();
+    var settled = false;
+
+    function failWith(reason) {
+      if (settled) { return; }
+      settled = true;
+      setBusy(button, false);
+      state.geoError = reason;
+      updateAskOrigin();
+      toast("定位失败：" + reason + "；问路起点保持为 " + fallbackName);
+    }
+
+    function onPosition(position) {
+      if (settled) { return; }
+      settled = true;
+      api("/api/locate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        })
+      }).then(function (data) {
+        state.currentPoi = data.poi.id;
+        state.originSource = "geo";
+        state.geoInfo = data;
+        state.geoError = "";
+        state.selectedPoi = data.poi.id;
+        updateAskOrigin();
+        centerOnPoi(state.poiMap[data.poi.id] || data.poi, 1.25);
+        drawMap();
+        toast(data.message || ("已定位到 " + data.poi.name));
+      }).catch(function () {
+        state.geoError = "位置解析失败";
+        updateAskOrigin();
+        toast("定位解析失败，问路起点保持为 " + fallbackName);
+      }).then(function () {
+        setBusy(button, false);
+      });
+    }
+
+    function attempt(highAccuracy, timeout, allowRetry) {
+      navigator.geolocation.getCurrentPosition(onPosition, function (error) {
+        var code = error && error.code;
+        // 室内高精度定位常超时/不可用：自动退回到网络粗略定位再试一次
+        if (allowRetry && (code === 2 || code === 3 || !code)) {
+          attempt(false, 12000, false);
+          return;
+        }
+        var reason;
+        if (code === 1) {
+          reason = "定位权限被拒绝，请在浏览器网站设置中允许位置权限";
+        } else if (code === 3) {
+          reason = "定位超时";
+        } else {
+          reason = "无法获取位置，请开启设备定位服务或到开阔处重试";
+        }
+        failWith(reason);
+      }, { enableHighAccuracy: highAccuracy, timeout: timeout, maximumAge: 300000 });
+    }
+
+    attempt(true, 8000, true);
   }
 
   async function askQuestion(question) {
@@ -1688,6 +1844,9 @@
     } else if (name === "current") {
       state.currentPoi = poi.id;
       state.selectedPoi = poi.id;
+      state.originSource = "manual";
+      state.geoInfo = null;
+      state.geoError = "";
       updateAskOrigin();
       toast("已把 " + poi.name + " 设为问路起点");
       closeSheet();

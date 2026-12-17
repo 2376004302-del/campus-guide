@@ -185,6 +185,15 @@ def parse_request(query, repo, defaults=None):
     interests = _detect_interests(text)
     must_visit = explicit_pois(text, repo)
     start_min = _first_start_time(text, to_minutes(defaults.get("start_time", "09:00")))
+    # 起点校门：明确说“从西南门出发 / 西南门集合 / 西南门开始”等时从西南门出发，默认大门
+    start_id = defaults.get("start_id") or "P01"
+    if "西南门" in text and any(word in text for word in ("出发", "开始", "集合", "从西南门", "西南门进", "西南门入", "起点")):
+        start_id = "P19"
+    elif "大门" in text and any(word in text for word in ("出发", "开始", "集合", "从大门", "大门进", "大门入", "起点")):
+        start_id = "P01"
+    # 作为起点的校门已经固定为首站，不再作为“必去点”重复插入路线中
+    if must_visit and start_id in must_visit:
+        must_visit = [poi_id for poi_id in must_visit if poi_id != start_id]
     return {
         "query": text,
         "duration_min": duration,
@@ -193,6 +202,7 @@ def parse_request(query, repo, defaults=None):
         "interests": interests,
         "must_visit": must_visit,
         "exclude": [],
+        "start_id": start_id,
         "start_time": "%02d:%02d" % (start_min // 60, start_min % 60),
         "start_min": start_min,
         "theme": "",

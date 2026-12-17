@@ -879,3 +879,47 @@ button.primary b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 路线方案切换（推荐路线 / 备选路线） */
+.route-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+.route-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink-soft);
+  text-align: left;
+  box-shadow: var(--shadow-soft);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.route-tab b { font-size: 13px; color: var(--ink); font-weight: 700; }
+.route-tab span { font-size: 11.5px; color: var(--muted); }
+.route-tab:hover { border-color: var(--green-2); transform: translateY(-1px); }
+.route-tab.active {
+  border-color: var(--green);
+  background: var(--lime);
+}
+.route-tab.active b { color: var(--green); }
+@media (max-width: 640px) {
+  .route-tab { flex: 1 1 100%; }
+}
+
+/* F4 问路起点：定位按钮 */
+.ask-origin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 2px 0;
+}
+.ask-origin-row .ask-origin { margin: 0; flex: 1; line-height: 1.5; }
+.ask-locate-btn { flex: none; padding: 6px 10px; font-size: 11px; border-radius: 10px; white-space: nowrap; }
