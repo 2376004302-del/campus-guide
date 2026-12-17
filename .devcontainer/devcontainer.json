@@ -1,21 +1,28 @@
-{
-  "name": "campus-guide",
-  "image": "mcr.microsoft.com/devcontainers/python:3.11",
-  "forwardPorts": [5000],
-  "portsAttributes": {
-    "5000": {
-      "label": "校园智游",
-      "onAutoForward": "notify",
-      "visibility": "public"
-    }
-  },
-  "postCreateCommand": "pip install -r requirements.txt",
-  "postStartCommand": "bash -c 'nohup python -m gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --timeout 120 wsgi:app > /tmp/campus_guide.log 2>&1 &'",
-  "customizations": {
-    "vscode": {
-      "settings": {
-        "python.defaultInterpreterPath": "/usr/local/bin/python"
-      }
-    }
-  }
+﻿{
+    "name":  "campus-guide",
+    "image":  "mcr.microsoft.com/devcontainers/python:3.11",
+    "forwardPorts":  [
+                         5000
+                     ],
+    "portsAttributes":  {
+                            "5000":  {
+                                         "label":  "校园智游",
+                                         "onAutoForward":  "notify",
+                                         "visibility":  "public"
+                                     }
+                        },
+    "postCreateCommand":  "pip install -r requirements.txt",
+    "postStartCommand":  "bash -c \u0027nohup python -m gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --timeout 120 wsgi:app \u003e /tmp/campus_guide.log 2\u003e\u00261 \u0026\u0027",
+    "customizations":  {
+                           "vscode":  {
+                                          "settings":  {
+                                                           "python.defaultInterpreterPath":  "/usr/local/bin/python"
+                                                       }
+                                      }
+                       },
+    "features":  {
+                     "ghcr.io/devcontainers/features/sshd:1":  {
+                                                                   "version":  "latest"
+                                                               }
+                 }
 }
