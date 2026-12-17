@@ -1,0 +1,70 @@
+{
+  "app": {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "debug": false,
+    "https": false,
+    "base_url": ""
+  },
+  "campus": {
+    "name": "山东师范大学长清湖校区",
+    "city": "济南",
+    "width_m": 1600,
+    "height_m": 1200,
+    "walk_speed_m_per_min": 75,
+    "path_factor": 1.2
+  },
+  "planner": {
+    "start_time": "09:00",
+    "default_minutes": 120,
+    "max_stops": 7
+  },
+  "llm": {
+    "provider": "offline",
+    "qianfan": {
+      "ak": "",
+      "sk": "",
+      "endpoint": "ernie_speed",
+      "model": "ernie-speed-8k"
+    },
+    "openai": {
+      "base_url": "https://open.bigmodel.cn/api/paas/v4",
+      "api_key": "",
+      "model": "glm-4-flash"
+    }
+  },
+  "vision": {
+    "provider": "offline",
+    "baidu": { "ak": "", "sk": "" },
+    "youdao": {
+      "app_key": "",
+      "app_secret": "",
+      "url": "https://openapi.youdao.com/ocrtransapi",
+      "from": "zh-CHS",
+      "to": "en"
+    },
+    "vlm": {
+      "enabled": true,
+      "model": "glm-4.1v-thinking-flash",
+      "base_url": "",
+      "api_key": "",
+      "timeout": 25
+    }
+  },
+  "speech": {
+    "provider": "offline",
+    "baidu": { "ak": "", "sk": "", "per": 0, "spd": 5 }
+  },
+  "amap": {
+    "key": "",
+    "city": "济南",
+    "campus_keyword": "山东师范大学长清湖校区",
+    "center": "",
+    "search_radius": 3000,
+    "workers": 2,
+    "enabled": true
+  },
+  "storage": {
+    "db_path": "instance/campus_guide.db"
+  }
+}

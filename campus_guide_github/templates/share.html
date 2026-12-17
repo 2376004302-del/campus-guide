@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ itinerary.title }} · 校园智游</title>
+  <style>
+    :root {
+      --ink: #17251c;
+      --muted: #66766b;
+      --green: #1f6b45;
+      --green-2: #2f8a58;
+      --line: #dfe8db;
+      --cream: #f6f4ec;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(190, 226, 178, .45), transparent 38%),
+        var(--cream);
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 22px 18px 56px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--green); color: #fff; font-weight: 800;
+    }
+    .brand strong { display: block; font-size: 15px; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+      padding: 20px; box-shadow: 0 18px 40px -30px rgba(23, 60, 36, .55);
+      margin-bottom: 16px;
+    }
+    .kicker { color: var(--green-2); font-size: 11px; letter-spacing: .14em; font-weight: 700; }
+    h1 { font-size: 25px; line-height: 1.3; margin: 6px 0 6px; }
+    .meta { color: var(--muted); font-size: 13px; margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+    .stat { background: #f3f8ef; border-radius: 14px; padding: 10px; text-align: center; }
+    .stat b { display: block; font-size: 18px; color: var(--green); }
+    .stat span { font-size: 11px; color: var(--muted); }
+    img.map { width: 100%; border-radius: 16px; display: block; margin-top: 14px; border: 1px solid var(--line); }
+    .stop { display: flex; gap: 13px; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+    .stop:last-child { border-bottom: 0; }
+    .num {
+      flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center; background: var(--green); color: #fff;
+      font-weight: 700; font-size: 13px;
+    }
+    .stop h3 { margin: 0; font-size: 15px; }
+    .stop .time { color: var(--green-2); font-size: 12px; font-weight: 600; margin-left: 6px; }
+    .stop p { margin: 5px 0 0; font-size: 13px; color: #415046; }
+    .tags { margin-top: 6px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .tags span { font-size: 10px; background: #eef5e9; color: #4d6a55; border-radius: 99px; padding: 2px 8px; }
+    .tip { margin-top: 6px; font-size: 12px; color: #7a5a1e; background: #fdf5e2; border-radius: 10px; padding: 6px 9px; }
+    .notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+    h2 { font-size: 17px; margin: 0 0 8px; }
+    .safety { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #5a4a25; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn {
+      display: block; text-align: center; text-decoration: none; padding: 11px;
+      border-radius: 12px; font-weight: 700; font-size: 13px;
+    }
+    .btn.primary { background: var(--green); color: #fff; }
+    .btn.ghost { border: 1px solid var(--line); color: var(--green); background: #fff; }
+    .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 24px; }
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      h1 { font-size: 21px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark">校</span>
+      <span><strong>校园智游</strong><small>智慧校园导览与研学路线规划系统</small></span>
+    </div>
+
+    <section class="card">
+      <span class="kicker">CAMPUS ITINERARY</span>
+      <h1>{{ itinerary.title }}</h1>
+      <p class="meta">{{ itinerary.audience }} · {{ itinerary.start_time }} — {{ itinerary.end_time }} · 共 {{ itinerary.stop_count }} 站 · {{ itinerary.created_at }}</p>
+      <div class="stats">
+        <div class="stat"><b>{{ itinerary.total_visit_minutes }}</b><span>参观分钟</span></div>
+        <div class="stat"><b>{{ itinerary.total_walk_minutes }}</b><span>步行分钟</span></div>
+        <div class="stat"><b>{{ itinerary.total_meters }}</b><span>步行米数</span></div>
+        <div class="stat"><b>{{ itinerary.duration_min }}</b><span>计划分钟</span></div>
+      </div>
+      <img class="map" src="/api/itinerary/{{ itinerary.id }}/map.png" alt="校园路线示意图">
+    </section>
+
+    <section class="card">
+      <h2>行程时间线</h2>
+      {% for stop in itinerary.stops %}
+      <div class="stop">
+        <span class="num">{{ stop.order }}</span>
+        <div>
+          <h3>{{ stop.name }}<span class="time">{{ stop.arrive }} 到达 · 停留 {{ stop.visit_minutes }} 分钟</span></h3>
+          <p>{{ stop.explanation }}</p>
+          {% if stop.tags %}<div class="tags">{% for tag in stop.tags %}<span>{{ tag }}</span>{% endfor %}</div>{% endif %}
+          {% if stop.research_task %}<div class="tip">研学任务：{{ stop.research_task }}</div>{% endif %}
+          {% if stop.safety_tip %}<div class="tip">安全提示：{{ stop.safety_tip }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if itinerary.notes %}
+      <ul class="notes">{% for note in itinerary.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    {% if itinerary.research %}
+    <section class="card">
+      <h2>研学备案信息</h2>
+      <p class="meta">年级：{{ itinerary.research.grade }} · 主题：{{ itinerary.research.theme }}</p>
+      <h2 style="font-size:14px;margin-top:14px;">活动目标</h2>
+      <ul class="safety">{% for item in itinerary.research.objectives %}<li>{{ item }}</li>{% endfor %}</ul>
+      <h2 style="font-size:14px;margin-top:14px;">安全提示</h2>
+      <ul class="safety">{% for item in itinerary.research.safety %}<li>{{ item }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>分享与保存</h2>
+      <div class="btns">
+        <a class="btn primary" href="/api/itinerary/{{ itinerary.id }}/export.pdf">下载 PDF 行程单</a>
+        <a class="btn ghost" href="/">我也来规划一条</a>
+      </div>
+    </section>
+
+    <p class="foot">校园智游 · 扫码查看的行程单 · 步行时间按校园示意图估算</p>
+  </div>
+</body>
+</html>

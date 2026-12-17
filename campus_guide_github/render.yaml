@@ -1,0 +1,44 @@
+# Render 蓝图：在 Render 控制台选择 New + Blueprint 并关联本仓库即可创建 Web Service
+# 密钥类环境变量（sync: false）在创建时手动填写，不会写进仓库
+services:
+  - type: web
+    name: campus-guide
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 wsgi:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: CAMPUS_GUIDE_APP_BASE_URL
+        value: https://campus-guide.onrender.com
+      - key: CAMPUS_GUIDE_LLM_PROVIDER
+        value: openai
+      - key: CAMPUS_GUIDE_LLM_OPENAI_BASE_URL
+        value: https://open.bigmodel.cn/api/paas/v4
+      - key: CAMPUS_GUIDE_LLM_OPENAI_MODEL
+        value: glm-4-flash
+      - key: CAMPUS_GUIDE_LLM_OPENAI_API_KEY
+        sync: false
+      - key: CAMPUS_GUIDE_VISION_PROVIDER
+        value: baidu
+      - key: CAMPUS_GUIDE_VISION_BAIDU_AK
+        sync: false
+      - key: CAMPUS_GUIDE_VISION_BAIDU_SK
+        sync: false
+      - key: CAMPUS_GUIDE_VISION_YOUDAO_APP_KEY
+        sync: false
+      - key: CAMPUS_GUIDE_VISION_YOUDAO_APP_SECRET
+        sync: false
+      - key: CAMPUS_GUIDE_VISION_VLM_ENABLED
+        value: "true"
+      - key: CAMPUS_GUIDE_VISION_VLM_MODEL
+        value: glm-4.1v-thinking-flash
+      - key: CAMPUS_GUIDE_SPEECH_PROVIDER
+        value: baidu
+      - key: CAMPUS_GUIDE_SPEECH_BAIDU_AK
+        sync: false
+      - key: CAMPUS_GUIDE_SPEECH_BAIDU_SK
+        sync: false
+      - key: CAMPUS_GUIDE_AMAP_KEY
+        sync: false

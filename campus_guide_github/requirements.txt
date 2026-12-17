@@ -1,0 +1,11 @@
+Flask>=1.0,<2.0; python_version < "3.8"
+Flask>=2.0; python_version >= "3.8"
+requests>=2.19
+Pillow>=5.2
+reportlab>=3.6,<4.0; python_version < "3.8"
+reportlab>=3.6; python_version >= "3.8"
+qrcode>=6.1
+pytest>=3.8
+scikit-image>=0.16
+
+gunicorn>=20.1; sys_platform != "win32"
